@@ -1,0 +1,32 @@
+ASL-017336 lift stack measurement - run log
+============================================
+Host: Linux 7.3.1-070301-generic x86_64
+rustc 1.98.1 (48a229cea 2026-09-01)
+Builds: debug = rustc --edition 2021 harness.rs (opt-level 0)
+        release = rustc --edition 2021 -C opt-level=3 -C debug-assertions=off harness.rs
+
+Phase probes (thread::Builder stack_size, bytes; OK = exit 0, ABORT = Rust stack overflow):
+
+  ./harness_rel height 128 4096      -> OK   (construction walk fits the 4 KiB floor)
+  ./harness_dbg  height 128 4096     -> OK
+  ./harness_rel lift   128 65536     -> ABORT (64 KiB thread: construction passed, lift aborts)
+  ./harness_rel lift   128 79360     -> ABORT
+  ./harness_rel lift   128 79616     -> OK   (minimal passing stack, opt-level 3)
+  ./harness_rel lift   128 131072    -> OK   (128 KiB)
+  ./harness_rel lift   128 2097152   -> OK   (2 MiB std::thread default)
+  ./harness_dbg  lift   128 273920   -> ABORT
+  ./harness_dbg  lift   128 274176   -> OK   (minimal passing stack, opt-level 0)
+
+Bisection results (256 B granularity, see bisect.json):
+  release/height/h64 = 4096   release/height/h128 = 4096
+  release/lift/h64   = 42752  release/lift/h128   = 79616
+  debug/lift/h64     = 142080 debug/lift/h128     = 274176
+Per-level marginal cost: release 576 B/level, debug 2,064 B/level (linear 64->128).
+
+Replica fidelity: bodies copied verbatim from the pin
+  src/descriptor/mr.rs        0c4f5d64599007ab1430218d594e7534c4b8be5a (L1117-1139 lift, L782-786 height, L127-129 MR_MAX_DEPTH)
+  src/policy/semantic.rs      eb157fd7b7078eff99549ed697c4f6b0fd4cf386 (L359-434 normalized)
+  src/primitives/threshold.rs 222c709669ecf2486610a5713f97e9faeab2a037 (L49-90 Threshold, new/or)
+  src/policy/mod.rs           15b77d73b930791900837d5a08073c1b9feddca9 (L179-191 Liftable for Descriptor)
+all four hashes recomputed with git hash-object at the pin commit 5365f5e14b8cd98ed564e226441faf93ed03565c.
+No upstream Rust was built; MiniscriptKey erased to a never-constructed String-sized stub.

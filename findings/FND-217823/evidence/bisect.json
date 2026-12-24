@@ -1,0 +1,17 @@
+{
+  "environment": {
+    "harness": "std-only replica, bodies copied verbatim from shrincsnet/rust-miniscript-dev 5365f5e14b8cd98ed564e226441faf93ed03565c (PIN-R4-net-miniscript)",
+    "rustc": "1.98.1 (48a229cea 2026-09-01)",
+    "target": "x86_64-unknown-linux-gnu",
+    "host": "Linux 7.3.1-070301-generic",
+    "method": "thread::Builder stack_size bisected at 256 B granularity per phase/height/build; success = exit 0 with OK on stdout; stack overflow aborts the probe process",
+    "builds": {"debug": "rustc --edition 2021 (opt-level 0, debug-assertions on)", "release": "rustc --edition 2021 -C opt-level=3 -C debug-assertions=off"}
+  },
+  "minimal_stack_bytes": {
+    "debug/height/h64": 4096, "debug/height/h128": 4096,
+    "debug/lift/h64": 142080, "debug/lift/h128": 274176,
+    "release/height/h64": 4096, "release/height/h128": 4096,
+    "release/lift/h64": 42752, "release/lift/h128": 79616
+  },
+  "per_level_bytes": {"release": 576, "debug": 2064, "note": "(h128 - h64) / 64, linear"}
+}
