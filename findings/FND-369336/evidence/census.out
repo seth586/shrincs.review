@@ -1,0 +1,23 @@
+rows read: 103
+columns: ['index', 'secret key', 'public key', 'cXOF', 'aux_rand', 'message', 'signature', 'verification result', 'comment']
+
+[ontology] x=0 on curve: y^2 == b -> True; y(even-parity root) = 012DF13601594A883EF2D935E44BB90BF4D6619B74E52AF7552F97769011C0719EB439CFAB2A88D40FE59A2BED1F43557169A2D0A2CCD280C607B92BBF51FFE0B078 (parity 0)
+[ontology] header 0x08 X=0 parity 0 decodes to (0, y) with y parity 0
+[ontology] header 0x0A X=0 parity 1 decodes to (0, y) with y parity 1
+
+[census] rows with a non-empty public key: 91
+[census] rows whose public key encodes X == 0: 0  []
+[census] rows with an empty public key (invalid-seckey rows): 12  ['91', '92', '93', '94', '95', '96', '97', '98', '99', '100', '101', '102']
+[census] rows whose signature encodes x(R) == 0: 1
+          row 83 sig header 0x1C :: k is 0 and x(R) is encoded as 0: sG - eP is infinite, but R is the point with X coordinate 0 and not the point at infinity
+
+[control] rows reproduced: 91/91 (skipped empty-result rows: 12)
+[mutant] M1 reject X==0 public key: reproduces 91/91 published results (SURVIVES)
+[mutant] M2 X==0 read as point at infinity: reproduces 91/91 published results (SURVIVES)
+
+[construct] pubkey X=0 (even parity), s*G == R, random 32-byte message:
+  pubkey       = 080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+  signature    = 193974F8A5AB0880101879F6A97A98F6FD65A482860D72DCA0806E965939C8474174C6FCD9C79B71B1CC04635999010A7CB3DF76C9731370E30F90F2AAE549A44A09000000000000000000000000000000000000000000000000000000000000000001F3D5B79876543210FEDCBA9876543210FEDCBA9876543210FEDCBA98765432AB
+  reference              -> False
+  M1 reject X==0 pubkey  -> False
+  M2 X=0 read as infinity-> True
