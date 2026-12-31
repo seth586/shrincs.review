@@ -1,0 +1,58 @@
+point-test-vectors.csv rows: 13
+
+index  hdr   len   CSV outcome   reference reject reason
+    0  0x08   66   accept        accept
+    1  0x0A   66   accept        accept
+    2  0x00   66   reject        header < 8 (bit 3 clear)
+    3  0x09   66   reject        u >= p
+    4  0x0B   66   reject        u >= p
+    5  0x09   66   accept        accept
+    6  0x0B   66   accept        accept
+    7  0x09   66   accept        accept
+    8  0x0B   66   accept        accept
+    9  0x08   66   reject        u is not an X coordinate (c is a non-residue)
+   10  0x0A   66   reject        u is not an X coordinate (c is a non-residue)
+   11  0x09   66   reject        u is not an X coordinate (c is a non-residue)
+   12  0x09   66   reject        u is not an X coordinate (c is a non-residue)
+
+distinct header bytes: {'0x00': [2], '0x08': [0, 9], '0x09': [3, 5, 7, 11, 12], '0x0A': [1, 10], '0x0B': [4, 6, 8]}
+reject-reason census over the 13 rows:
+   accept                                        [0, 1, 5, 6, 7, 8]
+   header < 8 (bit 3 clear)                      [2]
+   u >= p                                        [3, 4]
+   u is not an X coordinate (c is a non-residue) [9, 10, 11, 12]
+
+ASK-041840's four classes:
+   header in 1..7                 ABSENT   headers/rows: []
+   header in 12..15               ABSENT   headers/rows: []
+   header >= 16 (bit 4..7 set)    ABSENT   headers/rows: []
+   X == p (rejected by u >= p)    COVERED   headers/rows: [3, 4]
+   header == 0                    'COVERED'   rows: [2]
+
+mutant decoders replayed over the 13 published rows
+(SURVIVES = every row still yields its published accept/reject):
+   M0 the reference decoder               SURVIVES the corpus
+   M1 reject h == 0 only (accept 1..7)    SURVIVES the corpus
+   M2 drop the h > 11 upper bound         SURVIVES the corpus
+   M3 drop the u >= p test                caught by row(s) [3, 4]
+   M4 drop both header bounds             caught by row(s) [2]
+
+discriminating encodings the corpus does not carry
+(reference rejects every one; the named mutant decodes it to a point a
+ published row already carries, so nothing in the corpus notices):
+   0x01 || X = 0    reference: header < 8 (bit 3 clear)                     unbounded mutant: u = 3432398830065304857490950399540696608634717650071652704697231729592771591698828026061279820330727277488648155695740429018560993999858321906287014145557528576 parity even == row 7's point
+   0x03 || X = 0    reference: header < 8 (bit 3 clear)                     unbounded mutant: u = 3432398830065304857490950399540696608634717650071652704697231729592771591698828026061279820330727277488648155695740429018560993999858321906287014145557528576 parity odd
+   0x05 || X = 3432398830065304857490950399540696608634717650071652704697231729592771591698828026061279820330727277488648155695740429018560993999858321906287014145557528574  reference: header < 8 (bit 3 clear)                     unbounded mutant: u = 6864797660130609714981900799081393217269435300143305409394463459185543183397656052122559640661454554977296311391480858037121987999716643812574028291115057150 parity even
+   0x07 || X = 3432398830065304857490950399540696608634717650071652704697231729592771591698828026061279820330727277488648155695740429018560993999858321906287014145557528574  reference: header < 8 (bit 3 clear)                     unbounded mutant: u = 6864797660130609714981900799081393217269435300143305409394463459185543183397656052122559640661454554977296311391480858037121987999716643812574028291115057150 parity odd
+   0x0C || X = 0    reference: header > 11 (bit 2 set, or bit 4..7 set)     unbounded mutant: u = 0 parity even == row 0's point
+   0x0D || X = 0    reference: header > 11 (bit 2 set, or bit 4..7 set)     unbounded mutant: u = 3432398830065304857490950399540696608634717650071652704697231729592771591698828026061279820330727277488648155695740429018560993999858321906287014145557528576 parity even == row 7's point
+   0x0E || X = 0    reference: header > 11 (bit 2 set, or bit 4..7 set)     unbounded mutant: u = 0 parity odd
+   0x10 || X = 0    reference: header > 11 (bit 2 set, or bit 4..7 set)     unbounded mutant: u = 0 parity even == row 0's point
+   0x11 || X = 0    reference: header > 11 (bit 2 set, or bit 4..7 set)     unbounded mutant: u = 3432398830065304857490950399540696608634717650071652704697231729592771591698828026061279820330727277488648155695740429018560993999858321906287014145557528576 parity even == row 7's point
+   0x20 || X = 0    reference: header > 11 (bit 2 set, or bit 4..7 set)     unbounded mutant: u = 0 parity even == row 0's point
+   0xFF || X = 0    reference: header > 11 (bit 2 set, or bit 4..7 set)     unbounded mutant: u = 3432398830065304857490950399540696608634717650071652704697231729592771591698828026061279820330727277488648155695740429018560993999858321906287014145557528576 parity odd
+
+   X = p case as published: 0x09 || (p - 2^520) -> u = 6864797660130609714981900799081393217269435300143305409394463459185543183397656052122559640661454554977296311391480858037121987999716643812574028291115057151, u == p is True, reference: u >= p
+   X = p case as published: 0x0B || (p - 2^520) -> u = 6864797660130609714981900799081393217269435300143305409394463459185543183397656052122559640661454554977296311391480858037121987999716643812574028291115057151, u == p is True, reference: u >= p
+
+Legendre(b/p) == 1: True (so dropping the u >= p test makes rows 3/4 decode to (0, y) instead of rejecting)
